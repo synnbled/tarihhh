@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>History Arena — Interactive Quiz</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap');
+
+    :root {
+      --bg-dark: #1b1035;
+      --bg-gradient: radial-gradient(circle at top left, #341a6e, #1b1035 55%, #110924 100%);
+      --card-shadow: 0 8px 0 rgba(0, 0, 0, 0.35);
+      --easy-bg: #10b981;
+      --easy-border: #059669;
+      --med-bg: #f59e0b;
+      --med-border: #d97706;
+      --hard-bg: #ef4444;
+      --hard-border: #dc2626;
+      --opt-a: #e21b3c;
+      --opt-b: #1368ce;
+      --opt-c: #d89e00;
+      --opt-d: #26890c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg-gradient);
+      color: #ffffff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    .bg-shapes {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+      opacity: 0.12;
+    }
+
+    .shape {
+      position: absolute;
+      background: #ffffff;
+      animation: drift 22s infinite linear;
+    }
+
+    .shape.circle {
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      top: 10%;
+      left: 8%;
+    }
+
+    .shape.square {
+      width: 110px;
+      height: 110px;
+      border-radius: 18px;
+      bottom: 12%;
+      right: 10%;
+      transform: rotate(25deg);
+      animation-duration: 28s;
+    }
+
+    .shape.diamond {
+      width: 90px;
+      height: 90px;
+      top: 55%;
+      left: 82%;
+      transform: rotate(45deg);
+      animation-duration: 19s;
+    }
+
+    @keyframes drift {
+      0% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-28px) rotate(180deg); }
+      100% { transform: translateY(0px) rotate(360deg); }
+    }
+
+    header {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 1100px;
+      padding: 22px 28px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-badge {
+      width: 48px;
+      height: 48px;
+      background: linear-gradient(135deg, #8b5cf6, #ec4899);
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      box-shadow: 0 5px 0 #5b21b6;
+      transform: rotate(-4deg);
+    }
+
+    .brand h1 {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 28px;
+      letter-spacing: 0.5px;
+      text-shadow: 0 3px 0 rgba(0,0,0,0.4);
+    }
+
+    .brand span {
+      display: block;
+      font-family: 'Nunito', sans-serif;
+      font-size: 13px;
+      color: #c4b5fd;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .hud-controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .score-pill {
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(8px);
+      padding: 10px 22px;
+      border-radius: 50px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.25);
+    }
+
+    .score-label {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #ddd6fe;
+      font-weight: 800;
+    }
+
+    .score-value {
+      font-family: 'Fredoka', sans-serif;
+      font-size: 26px;
+      color: #fde047;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .score-value.bump {
+      transform: scale(1.35);
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.14);
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 14px;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.24);
+      transform: translateY(-2px);
+    }
+
+    .icon-btn:active {
+      transform: translateY(1px);
+    }
+
+    .legend {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin: 12px 20px 24px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    .board-container {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 900px;
+      padding: 0 24px 48px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+
+    @media (max-width: 720px) {
+      .cards-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+      }
+    }
+
+    @media (max-width: 460px) {
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .quiz-card {
+      position: relative;
+      height: 165px;
+      border-radius: 22px;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-family: 'Fredoka', sans-serif;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.2s ease;
+      animation: gentleFloat 3.4s ease-in-out infinite;
+      overflow: hidden;
+    }
+
+    .quiz-card:nth-child(1) { animation-delay: 0.0s; }
+    .quiz-card:nth-child(2) { animation-delay: 0.3s; }
+    .quiz-card:nth-child(3) { animation-delay: 0.6s; }
+    .quiz-card:nth-child(4) { animation-delay: 0.2s; }
+    .quiz-card:nth-child(5) { animation-delay: 0.5s; }
+    .quiz-card:nth-child(6) { animation-delay: 0.8s; }
+    .quiz-card:nth-child(7) { animation-delay: 0.4s; }
+    .quiz-card:nth-child(8) { animation-delay: 0.7s; }
+    .quiz-card:nth-child(9) { animation-delay: 1.0s; }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+
+    .quiz-card:hover:not(.completed) {
+      animation-play-state: paused;
+      transform: translateY(-10px) scale(1.03);
+      filter: brightness(1.08);
+    }
+
+    .quiz-card:active:not(.completed) {
+      transform: translateY(2px) scale(0.98);
+    }
+
+    .quiz-card.easy {
+      background: linear-gradient(145deg, #34d399, #10b981);
+      box-shadow: 0 8px 0 var(--easy-border), 0 14px 25px rgba(16, 185, 129, 0.3);
+    }
+
+    .quiz-card.medium {
+      background: linear-gradient(145deg, #fbbf24, #f59e0b);
+      box-shadow: 0 8px 0 var(--med-border), 0 14px 25px rgba(245, 158, 11, 0.3);
+    }
+
+    .quiz-card.hard {
+      background: linear-gradient(145deg, #f87171, #ef4444);
+      box-shadow: 0 8px 0 var(--hard-border), 0 14px 25px rgba(239, 68, 68, 0.3);
+    }
+
+    .card-tier-tag {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      background: rgba(0, 0, 0, 0.22);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .card-pts-tag {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      background: rgba(255, 255, 255, 0.25);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .card-number {
+      font-size: 58px;
+      line-height: 1;
+      text-shadow: 0 4px 0 rgba(0, 0, 0, 0.22);
+      margin-top: 8px;
+    }
+
+    .card-subtitle {
+      font-family: 'Nunito', sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      opacity: 0.9;
+      margin-top: 4px;
+      letter-spacing: 0.5px;
+    }
+
+    .quiz-card.completed {
+      animation: none;
+      cursor: default;
+      opacity: 0.62;
+      filter: grayscale(0.35);
+      transform: translateY(4px);
+    }
+
+    .card-status-badge {
+      position: absolute;
+      inset: 0;
+      background: rgba(17, 9, 36, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      font-size: 15px;
+      gap: 4px;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(12, 6, 28, 0.86);
+      backdrop-filter: blur(8px);
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .question-modal {
+      background: #25164a;
+      border: 3px solid rgba(255, 255, 255, 0.16);
+      border-radius: 26px;
+      width: 100%;
+      max-width: 820px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 26px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      position: relative;
+      animation: popUp 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popUp {
+      from { transform: scale(0.88) translateY(20px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .modal-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      gap: 12px;
+    }
+
+    .modal-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+    }
+
+    .badge-pill.easy { background: var(--easy-bg); }
+    .badge-pill.medium { background: var(--med-bg); color: #1b1035; }
+    .badge-pill.hard { background: var(--hard-bg); }
+
+    .pts-pill {
+      background: rgba(253, 224, 71, 0.18);
+      border: 1px solid rgba(253, 224, 71, 0.45);
+      color: #fde047;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .timer-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(0, 0, 0, 0.32);
+      padding: 6px 14px 6px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .timer-circle {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: #7c3aed;
+      display: grid;
+      place-items: center;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      box-shadow: 0 3px 0 #4c1d95;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+
+    .timer-circle.urgent {
+      background: #ef4444;
+      box-shadow: 0 3px 0 #991b1b;
+      animation: pulseTick 0.5s infinite alternate;
+    }
+
+    .timer-circle.expired {
+      background: #475569;
+      box-shadow: none;
+      animation: none;
+    }
+
+    @keyframes pulseTick {
+      from { transform: scale(1); }
+      to { transform: scale(1.14); }
+    }
+
+    .timer-status-text {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #e2e8f0;
+    }
+
+    .question-box {
+      background: #ffffff;
+      color: #1e1b4b;
+      padding: 22px 24px;
+      border-radius: 18px;
+      font-size: 20px;
+      font-weight: 800;
+      line-height: 1.45;
+      text-align: center;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.22);
+      margin-bottom: 20px;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 640px) {
+      .options-grid {
+        grid-template-columns: 1fr;
+      }
+      .question-box {
+        font-size: 17px;
+      }
+    }
+
+    .option-tile {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 15px 18px;
+      border-radius: 16px;
+      border: none;
+      text-align: left;
+      font-family: 'Nunito', sans-serif;
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+      min-height: 68px;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.28);
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease, filter 0.25s ease, box-shadow 0.25s ease;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .option-tile:hover:not(.locked) {
+      transform: translateY(-3px) scale(1.015);
+      filter: brightness(1.08);
+    }
+
+    .option-tile:active:not(.locked) {
+      transform: translateY(2px) scale(0.99);
+    }
+
+    .option-tile.locked {
+      cursor: default;
+    }
+
+    .option-tile.opt-0 { background: var(--opt-a); }
+    .option-tile.opt-1 { background: var(--opt-b); }
+    .option-tile.opt-2 { background: var(--opt-c); }
+    .option-tile.opt-3 { background: var(--opt-d); }
+
+    .option-shape {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.24);
+      display: grid;
+      place-items: center;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 17px;
+      flex-shrink: 0;
+    }
+
+    .option-badge-result {
+      margin-left: auto;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 14px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.25);
+      flex-shrink: 0;
+    }
+
+    .option-tile.dimmed {
+      opacity: 0.35;
+      filter: grayscale(0.45);
+      transform: scale(0.98);
+    }
+
+    .option-tile.correct-highlight {
+      background: #10b981 !important;
+      box-shadow: 0 0 0 4px #fde047, 0 8px 24px rgba(16, 185, 129, 0.65);
+      transform: scale(1.02);
+      opacity: 1 !important;
+      filter: none !important;
+    }
+
+    .option-tile.wrong-selected {
+      background: #ef4444 !important;
+      box-shadow: 0 0 0 4px #fecaca, 0 8px 24px rgba(239, 68, 68, 0.65);
+      opacity: 1 !important;
+      filter: none !important;
+    }
+
+    .inline-status-box {
+      display: none;
+      background: rgba(16, 185, 129, 0.16);
+      border: 2px solid #10b981;
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #a7f3d0;
+      text-align: center;
+      line-height: 1.45;
+    }
+
+    .inline-status-box.wrong-banner {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: #f87171;
+      color: #fecaca;
+    }
+
+    .inline-status-box.visible {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .action-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+    }
+
+    .waiting-hint {
+      font-size: 14px;
+      font-weight: 800;
+      color: #c4b5fd;
+      letter-spacing: 0.5px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .show-answer-btn {
+      display: none;
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      color: #1e1b4b;
+      border: none;
+      padding: 14px 30px;
+      border-radius: 16px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 19px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 0 #b45309, 0 10px 25px rgba(245, 158, 11, 0.4);
+      transition: transform 0.15s ease;
+      animation: popUp 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .show-answer-btn:hover {
+      transform: translateY(-3px);
+    }
+
+    .show-answer-btn:active {
+      transform: translateY(2px);
+    }
+
+    .close-card-btn {
+      display: none;
+      background: rgba(255, 255, 255, 0.16);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+      padding: 11px 24px;
+      border-radius: 14px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 16px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .close-card-btn:hover {
+      background: rgba(255, 255, 255, 0.26);
+      transform: translateY(-2px);
+    }
+
+    .feedback-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+    }
+
+    .feedback-overlay.active {
+      display: flex;
+      animation: overlayFlash 1.25s ease forwards;
+    }
+
+    .feedback-overlay.is-correct {
+      background: rgba(16, 185, 129, 0.28);
+    }
+
+    .feedback-overlay.is-wrong {
+      background: rgba(239, 68, 68, 0.32);
+    }
+
+    @keyframes overlayFlash {
+      0% { opacity: 0; }
+      18% { opacity: 1; }
+      80% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    .feedback-icon-circle {
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+      animation: iconBounce 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .is-correct .feedback-icon-circle {
+      background: #10b981;
+      border: 6px solid #a7f3d0;
+    }
+
+    .is-wrong .feedback-icon-circle {
+      background: #ef4444;
+      border: 6px solid #fecaca;
+    }
+
+    @keyframes iconBounce {
+      0% { transform: scale(0.2) rotate(-15deg); }
+      65% { transform: scale(1.15) rotate(5deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .feedback-label {
+      margin-top: 18px;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 36px;
+      text-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    }
+
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 45;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="bg-shapes">
+    <div class="shape circle"></div>
+    <div class="shape square"></div>
+    <div class="shape diamond"></div>
+  </div>
+
+  <canvas id="confettiCanvas"></canvas>
+
+  <header>
+    <div class="brand">
+      <div class="brand-badge">Q</div>
+      <div>
+        <h1>History Arena</h1>
+        <span>Select a Card • 15s Challenge</span>
+      </div>
+    </div>
+
+    <div class="hud-controls">
+      <div class="score-pill">
+        <span class="score-label">Total Score</span>
+        <span class="score-value" id="totalScore">0</span>
+      </div>
+      <button class="icon-btn" id="soundToggleBtn" title="Toggle Sound">🔊 Sound On</button>
+      <button class="icon-btn" id="resetGameBtn" title="Reset Board">↻ Reset</button>
+    </div>
+  </header>
+
+  <div class="legend">
+    <div class="legend-item"><span class="dot" style="background: var(--easy-bg);"></span> Cards 1–3: Easy (5 pts)</div>
+    <div class="legend-item"><span class="dot" style="background: var(--med-bg);"></span> Cards 4–6: Medium (10 pts)</div>
+    <div class="legend-item"><span class="dot" style="background: var(--hard-bg);"></span> Cards 7–9: Hard (15 pts)</div>
+  </div>
+
+  <main class="board-container">
+    <div class="cards-grid" id="cardsGrid"></div>
+  </main>
+
+  <div class="modal-backdrop" id="questionModal">
+    <div class="question-modal">
+      <div class="modal-top-bar">
+        <div class="modal-meta">
+          <span class="badge-pill" id="modalTierBadge">Easy</span>
+          <span class="pts-pill" id="modalPtsBadge">5 Points</span>
+          <span class="pts-pill" id="modalCardNumBadge" style="background: rgba(255,255,255,0.12); color:#fff; border-color: rgba(255,255,255,0.2);">Card #1</span>
+        </div>
+
+        <div class="timer-wrapper">
+          <div class="timer-circle" id="timerCircle">15</div>
+          <span class="timer-status-text" id="timerStatusText">Seconds Left</span>
+        </div>
+      </div>
+
+      <div class="question-box" id="questionText"></div>
+
+      <div class="options-grid" id="optionsGrid"></div>
+
+      <div class="inline-status-box" id="inlineStatusBox"></div>
+
+      <div class="action-area">
+        <div class="waiting-hint" id="waitingHint">🎯 Click an option or wait for the 15-second timer...</div>
+        <button class="show-answer-btn" id="showAnswerBtn">👁 Show Answer</button>
+        <button class="close-card-btn" id="closeCardBtn">Back to Board</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="feedback-overlay" id="feedbackOverlay">
+    <div class="feedback-icon-circle" id="feedbackIcon"></div>
+    <div class="feedback-label" id="feedbackText"></div>
+  </div>
+
+  <script>
+    const QUIZ_DATA = [
+      {
+        id: 1,
+        tier: 'easy',
+        tierLabel: 'Easy',
+        points: 5,
+        question: '1983 жылы КСРО жетекшісі Юрий Андроповқа хат жазып, кейін КСРО-ға келген американдық мектеп оқушысы кім?',
+        options: [
+          'А) Катя Лычева',
+          'Ә) Саманта Смит',
+          'Б) Маргарет Тэтчер',
+          'В) Кондолиза Райс'
+        ],
+        correctIndex: 1,
+        keyNote: '1 — Ә (Саманта Смит 1982 жылы хат жазып, 1983 жылдың шілдесінде КСРО-ға келген).'
+      },
+      {
+        id: 2,
+        tier: 'easy',
+        tierLabel: 'Easy',
+        points: 5,
+        question: '1979 жылдың желтоқсанында кеңестік әскер қай елге енгізілді?',
+        options: [
+          'А) Иранға',
+          'Ә) Никарагуаға',
+          'Б) Ауғанстанға',
+          'В) Ливанға'
+        ],
+        correctIndex: 2,
+        keyNote: '2 — Б (1979 жылғы желтоқсанда Ауғанстанға кеңестік әскер енгізілді).'
+      },
+      {
+        id: 3,
+        tier: 'easy',
+        tierLabel: 'Easy',
+        points: 5,
+        question: '1987 жылдың желтоқсанында Вашингтонда орта және шағын қашықтықтағы зымырандарды қысқарту туралы келісімшартқа қол қойған басшылар кімдер?',
+        options: [
+          'А) Л. Брежнев пен Р. Никсон',
+          'Ә) Ю. Андропов пен Дж. Картер',
+          'Б) М. Горбачев пен Р. Рейган',
+          'В) М. Горбачев пен Дж. Буш'
+        ],
+        correctIndex: 2,
+        keyNote: '3 — Б (1987 жылғы желтоқсанда Вашингтонда М. Горбачев пен Р. Рейган ОҚЗ және ШҚЗ келісімшартына қол қойды).'
+      },
+      {
+        id: 4,
+        tier: 'medium',
+        tierLabel: 'Medium',
+        points: 10,
+        question: 'Р. Рейган 1983 жылдың наурызында ұсынған «Стратегиялық қорғаныс бастамасы» (СҚБ) халық арасында қандай атаумен танымал болды?',
+        options: [
+          'А) «Темір қалқан»',
+          'Ә) «Жұлдызды соғыс»',
+          'Б) «Ашық аспан»',
+          'В) «Ядролық тежеу»'
+        ],
+        correctIndex: 1,
+        keyNote: '4 — Ә (1983 жылғы наурызда ұсынылған СҚБ «Жұлдызды соғыс» деп аталды).'
+      },
+      {
+        id: 5,
+        tier: 'medium',
+        tierLabel: 'Medium',
+        points: 10,
+        question: '1988–1989 жылдары Шығыс Еуропаның көптеген елдерінде саяси режимнің бейбіт әрі ауыртпалықсыз өзгеруі тарихта қалай аталды?',
+        options: [
+          'А) «Қайта құру» толқыны',
+          'Ә) «Барқыт революциялар»',
+          'Б) «Прага көктемі»',
+          'В) «Еуропалық ымыра»'
+        ],
+        correctIndex: 1,
+        keyNote: '5 — Ә (Румыниядан басқа көптеген Шығыс Еуропа елдерінде режимнің бейбіт өзгеруі «барқыт революциялар» аталды).'
+      },
+      {
+        id: 6,
+        tier: 'medium',
+        tierLabel: 'Medium',
+        points: 10,
+        question: 'Германияның бірігуіне қатысты қай хронологиялық тізбек дұрыс?',
+        options: [
+          'А) 1989 ж. қазанда бірікті → 1990 ж. 9 қарашада «Берлин қабырғасы» қиратылды',
+          'Ә) 1989 ж. 9 қарашада шекара ашылып, қабырға қиратылды → 1990 ж. қазанда ГФР мен ГДР бірікті',
+          'Б) 1988 ж. «Берлин қабырғасы» қиратылды → 1989 ж. қыркүйекте ел бірікті',
+          'В) 1990 ж. 9 қарашада бірікті → 1991 ж. қазанда қабырға қиратылды'
+        ],
+        correctIndex: 1,
+        keyNote: '6 — Ә (1989 ж. 9 қарашада шекара ашылып, «Берлин қабырғасы» қиратылды; 1990 ж. қазанда ГФР мен ГДР бірікті).'
+      },
+      {
+        id: 7,
+        tier: 'hard',
+        tierLabel: 'Hard',
+        points: 15,
+        question: '«Жаңа саяси ойлау» тұжырымдамасына сәйкес, КСРО сыртқы саясатта қауіпсіздікті қамтамасыз етудің негізгі жолын неден көрді?',
+        options: [
+          'А) Ядролық арсеналды тепе-теңдік сақталғанша арттыра беруден',
+          'Ә) Әскери емес, саяси құралдарға сүйеніп, бейбітшілік пен ынтымақтастықты дамытудан',
+          'Б) Тек Варшава Шарты Ұйымы (ВШҰ) шеңберінде оқшауланудан',
+          'В) Үшінші әлем елдеріне әскери араласуды күшейтуден'
+        ],
+        correctIndex: 1,
+        keyNote: '7 — Ә (Жаңа саяси ойлау бойынша қауіпсіздікке әскери емес, саяси құралдар қажет болды).'
+      },
+      {
+        id: 8,
+        tier: 'hard',
+        tierLabel: 'Hard',
+        points: 15,
+        question: '1990 жылы қол қойылған Еуропаның қарапайым қарулы күштері (ЕҚҚК) туралы келісімшарттың тарихи мәні неде?',
+        options: [
+          'А) Ядролық қаруды толық жоюды міндеттеді',
+          'Ә) ВШҰ мен НАТО-ның Атлантикадан Оралға дейінгі әскерін едәуір азайтып, Еуропадағы қақтығыстың аяқталғанын білдірді',
+          'Б) Германияны бейтарап аймақ деп жариялады',
+          'В) АҚШ пен КСРО арасындағы экономикалық санкцияларды күшейтті'
+        ],
+        correctIndex: 1,
+        keyNote: '8 — Ә (ЕҚҚК келісімшарты ВШҰ мен НАТО-ның Атлантикадан Оралға дейінгі әскерін азайтып, Еуропадағы қақтығыстың аяқталғанын көрсетті).'
+      },
+      {
+        id: 9,
+        tier: 'hard',
+        tierLabel: 'Hard',
+        points: 15,
+        question: 'Мәтіндегі пайымдауға сүйенсек, 1980-жылдардың екінші жартысында КСРО-ның бірқатар мәселеде келісімге келуге мәжбүр болуына не әсер етті?',
+        options: [
+          'А) Тек Батыс Еуропа елдерінің әскери қысымы',
+          'Ә) 1980-жылдардың бірінші жартысындағы биполярлық қарсыласудан экономикалық жағынан әлсіреуі',
+          'Б) АҚШ-тың ядролық қарудан біржақты бас тартуы',
+          'В) БҰҰ-ның қаржылық көмекті тоқтатуы'
+        ],
+        correctIndex: 1,
+        keyNote: '9 — Ә (Биполярлық қарсыласу нәтижесінде КСРО экономикалық жағынан әлсіреп, АҚШ-пен тең дәрежеде жарыса алмады).'
+      }
+    ];
+
+    let totalScore = 0;
+    let completedCards = {};
+    let activeQuestion = null;
+    let answerRevealed = false;
+    let timerInterval = null;
+    let closeTimeout = null;
+    let timeLeft = 15;
+    let soundEnabled = true;
+
+    const AudioEngine = (() => {
+      let ctx = null;
+
+      function getContext() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          ctx = new AudioCtx();
+        }
+        if (ctx.state === 'suspended') {
+          ctx.resume();
+        }
+        return ctx;
+      }
+
+      function playTone(freq, type, duration, startTimeOffset = 0, volume = 0.2) {
+        if (!soundEnabled) return;
+        const audioCtx = getContext();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime + startTimeOffset);
+
+        gain.gain.setValueAtTime(volume, audioCtx.currentTime + startTimeOffset);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + startTimeOffset + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(audioCtx.currentTime + startTimeOffset);
+        osc.stop(audioCtx.currentTime + startTimeOffset + duration);
+      }
+
+      return {
+        cardSelect() {
+          playTone(523.25, 'triangle', 0.12, 0, 0.22);
+          playTone(659.25, 'triangle', 0.16, 0.08, 0.22);
+        },
+        tick(urgent = false) {
+          if (urgent) {
+            playTone(880, 'sine', 0.09, 0, 0.25);
+            playTone(1174.66, 'sine', 0.07, 0.05, 0.15);
+          } else {
+            playTone(600, 'sine', 0.07, 0, 0.14);
+          }
+        },
+        timeUp() {
+          playTone(440, 'triangle', 0.18, 0, 0.22);
+          playTone(587.33, 'triangle', 0.28, 0.14, 0.24);
+        },
+        reveal() {
+          playTone(587.33, 'sine', 0.12, 0, 0.2);
+          playTone(880, 'sine', 0.24, 0.1, 0.24);
+        },
+        celebrate() {
+          const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+          const times = [0, 0.1, 0.2, 0.3, 0.45, 0.56];
+          const durs  = [0.14, 0.14, 0.14, 0.2, 0.12, 0.45];
+          notes.forEach((n, i) => playTone(n, 'triangle', durs[i], times[i], 0.28));
+        },
+        sad() {
+          if (!soundEnabled) return;
+          const audioCtx = getContext();
+          const notes = [311.13, 293.66, 277.18, 261.63];
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            const start = audioCtx.currentTime + idx * 0.24;
+            const dur = idx === 3 ? 0.55 : 0.22;
+
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, start);
+            if (idx === 3) {
+              osc.frequency.linearRampToValueAtTime(220, start + dur);
+            }
+
+            gain.gain.setValueAtTime(0.16, start);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(start);
+            osc.stop(start + dur);
+          });
+        }
+      };
+    })();
+
+    const cardsGrid = document.getElementById('cardsGrid');
+    const totalScoreEl = document.getElementById('totalScore');
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    const resetGameBtn = document.getElementById('resetGameBtn');
+
+    const questionModal = document.getElementById('questionModal');
+    const modalTierBadge = document.getElementById('modalTierBadge');
+    const modalPtsBadge = document.getElementById('modalPtsBadge');
+    const modalCardNumBadge = document.getElementById('modalCardNumBadge');
+    const timerCircle = document.getElementById('timerCircle');
+    const timerStatusText = document.getElementById('timerStatusText');
+    const questionText = document.getElementById('questionText');
+    const optionsGrid = document.getElementById('optionsGrid');
+    const inlineStatusBox = document.getElementById('inlineStatusBox');
+    const waitingHint = document.getElementById('waitingHint');
+    const showAnswerBtn = document.getElementById('showAnswerBtn');
+    const closeCardBtn = document.getElementById('closeCardBtn');
+
+    const feedbackOverlay = document.getElementById('feedbackOverlay');
+    const feedbackIcon = document.getElementById('feedbackIcon');
+    const feedbackText = document.getElementById('feedbackText');
+
+    function renderBoard() {
+      cardsGrid.innerHTML = '';
+      QUIZ_DATA.forEach(item => {
+        const card = document.createElement('button');
+        card.className = `quiz-card ${item.tier}`;
+        const doneInfo = completedCards[item.id];
+
+        if (doneInfo) {
+          card.classList.add('completed');
+          card.disabled = true;
+        }
+
+        let statusHTML = '';
+        if (doneInfo) {
+          const icon = doneInfo.status === 'correct' ? '✓' : '✕';
+          statusHTML = `
+            <div class="card-status-badge">
+              <span style="font-size: 28px;">${icon}</span>
+              <span>+${doneInfo.earned} pts</span>
+            </div>
+          `;
+        }
+
+        card.innerHTML = `
+          <span class="card-tier-tag">${item.tierLabel}</span>
+          <span class="card-pts-tag">${item.points} PTS</span>
+          <div class="card-number">${item.id}</div>
+          <div class="card-subtitle">Question #${item.id}</div>
+          ${statusHTML}
+        `;
+
+        if (!doneInfo) {
+          card.addEventListener('click', () => openQuestion(item));
+        }
+
+        cardsGrid.appendChild(card);
+      });
+    }
+
+    function openQuestion(item) {
+      clearTimeout(closeTimeout);
+      activeQuestion = item;
+      answerRevealed = false;
+      AudioEngine.cardSelect();
+
+      modalTierBadge.className = `badge-pill ${item.tier}`;
+      modalTierBadge.textContent = item.tierLabel;
+      modalPtsBadge.textContent = `${item.points} Points`;
+      modalCardNumBadge.textContent = `Card #${item.id}`;
+
+      questionText.textContent = item.question;
+      optionsGrid.innerHTML = '';
+      const shapes = ['▲', '◆', '●', '■'];
+
+      item.options.forEach((optText, idx) => {
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = `option-tile opt-${idx}`;
+        tile.dataset.index = idx;
+        tile.innerHTML = `
+          <div class="option-shape">${shapes[idx]}</div>
+          <div>${optText}</div>
+        `;
+        tile.addEventListener('click', () => handleOptionSelect(idx));
+        optionsGrid.appendChild(tile);
+      });
+
+      inlineStatusBox.className = 'inline-status-box';
+      inlineStatusBox.textContent = '';
+      waitingHint.style.display = 'block';
+      waitingHint.textContent = '🎯 Pick an option or wait for the 15-second timer...';
+      showAnswerBtn.style.display = 'none';
+      closeCardBtn.style.display = 'none';
+
+      questionModal.classList.add('active');
+      startTimer();
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      timeLeft = 15;
+      timerCircle.textContent = timeLeft;
+      timerCircle.className = 'timer-circle';
+      timerStatusText.textContent = 'Seconds Left';
+
+      AudioEngine.tick(false);
+
+      timerInterval = setInterval(() => {
+        timeLeft -= 1;
+        timerCircle.textContent = timeLeft;
+
+        if (timeLeft > 0) {
+          const isUrgent = timeLeft <= 5;
+          if (isUrgent) {
+            timerCircle.classList.add('urgent');
+          }
+          AudioEngine.tick(isUrgent);
+        } else {
+          clearInterval(timerInterval);
+          timerCircle.className = 'timer-circle expired';
+          timerStatusText.textContent = "Time's Up!";
+          AudioEngine.timeUp();
+
+          if (!answerRevealed) {
+            waitingHint.style.display = 'none';
+            showAnswerBtn.style.display = 'inline-block';
+          }
+        }
+      }, 1000);
+    }
+
+    function addScoreAndFinishCard(earned, status) {
+      totalScore += earned;
+      completedCards[activeQuestion.id] = { status, earned };
+
+      totalScoreEl.textContent = totalScore;
+      totalScoreEl.classList.remove('bump');
+      void totalScoreEl.offsetWidth;
+      totalScoreEl.classList.add('bump');
+      renderBoard();
+    }
+
+    function resolveAnswer(selectedIdx = null) {
+      if (!activeQuestion || answerRevealed) return;
+      answerRevealed = true;
+      clearInterval(timerInterval);
+
+      const tiles = optionsGrid.querySelectorAll('.option-tile');
+      tiles.forEach((tile, idx) => {
+        tile.classList.add('locked');
+        tile.disabled = true;
+
+        if (idx === activeQuestion.correctIndex) {
+          tile.classList.add('correct-highlight');
+          const badge = document.createElement('span');
+          badge.className = 'option-badge-result';
+          badge.textContent = '✓ CORRECT';
+          tile.appendChild(badge);
+        } else if (selectedIdx !== null && idx === selectedIdx) {
+          tile.classList.add('wrong-selected');
+          const badge = document.createElement('span');
+          badge.className = 'option-badge-result';
+          badge.textContent = '✕ WRONG';
+          tile.appendChild(badge);
+        } else {
+          tile.classList.add('dimmed');
+        }
+      });
+
+      waitingHint.style.display = 'none';
+      showAnswerBtn.style.display = 'none';
+
+      if (selectedIdx !== null) {
+        const isRight = selectedIdx === activeQuestion.correctIndex;
+        const earned = isRight ? activeQuestion.points : 0;
+        addScoreAndFinishCard(earned, isRight ? 'correct' : 'wrong');
+
+        inlineStatusBox.className = 'inline-status-box visible' + (isRight ? '' : ' wrong-banner');
+        inlineStatusBox.textContent = isRight
+          ? `Correct! +${earned} points awarded. — ${activeQuestion.keyNote}`
+          : `Incorrect! +0 points. — ${activeQuestion.keyNote}`;
+
+        if (isRight) {
+          AudioEngine.celebrate();
+          triggerFeedbackOverlay(true, `Correct! +${earned} pts`);
+          launchConfetti();
+        } else {
+          AudioEngine.sad();
+          triggerFeedbackOverlay(false, 'Wrong Answer!');
+        }
+
+        closeCardBtn.style.display = 'inline-block';
+        closeTimeout = setTimeout(() => {
+          questionModal.classList.remove('active');
+          activeQuestion = null;
+        }, 1700);
+      } else {
+        // Revealed without picking an option
+        AudioEngine.reveal();
+        inlineStatusBox.className = 'inline-status-box visible';
+        inlineStatusBox.textContent = `Answer revealed: ${activeQuestion.keyNote}`;
+        closeCardBtn.style.display = 'inline-block';
+      }
+    }
+
+    function handleOptionSelect(selectedIdx) {
+      resolveAnswer(selectedIdx);
+    }
+
+    showAnswerBtn.addEventListener('click', () => {
+      resolveAnswer(null);
+    });
+
+    closeCardBtn.addEventListener('click', () => {
+      clearTimeout(closeTimeout);
+      if (activeQuestion && !completedCards[activeQuestion.id]) {
+        addScoreAndFinishCard(0, 'wrong');
+      }
+      questionModal.classList.remove('active');
+      activeQuestion = null;
+    });
+
+    function triggerFeedbackOverlay(isSuccess, labelText) {
+      feedbackOverlay.className = 'feedback-overlay active ' + (isSuccess ? 'is-correct' : 'is-wrong');
+      feedbackText.textContent = labelText;
+
+      if (isSuccess) {
+        feedbackIcon.innerHTML = `
+          <svg width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        `;
+      } else {
+        feedbackIcon.innerHTML = `
+          <svg width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        `;
+      }
+
+      setTimeout(() => {
+        feedbackOverlay.classList.remove('active');
+      }, 1250);
+    }
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#fde047', '#10b981', '#38bdf8', '#f472b6', '#a78bfa'];
+      const pieces = Array.from({ length: 75 }, () => ({
+        x: canvas.width / 2 + (Math.random() - 0.5) * 260,
+        y: canvas.height / 2,
+        vx: (Math.random() - 0.5) * 16,
+        vy: -Math.random() * 14 - 4,
+        size: Math.random() * 9 + 5,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rot: Math.random() * 360,
+        vRot: (Math.random() - 0.5) * 14
+      }));
+
+      let frame = 0;
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.45;
+          p.rot += p.vRot;
+
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate((p.rot * Math.PI) / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+          ctx.restore();
+        });
+
+        frame++;
+        if (frame < 70) {
+          requestAnimationFrame(animate);
+        } else {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      }
+      animate();
+    }
+
+    soundToggleBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundToggleBtn.textContent = soundEnabled ? '🔊 Sound On' : '🔇 Muted';
+    });
+
+    resetGameBtn.addEventListener('click', () => {
+      clearInterval(timerInterval);
+      clearTimeout(closeTimeout);
+      totalScore = 0;
+      completedCards = {};
+      activeQuestion = null;
+      answerRevealed = false;
+      totalScoreEl.textContent = '0';
+      questionModal.classList.remove('active');
+      renderBoard();
+    });
+
+    renderBoard();
+  </script>
+</body>
+</html>
